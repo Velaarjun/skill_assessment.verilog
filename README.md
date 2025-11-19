@@ -15,6 +15,78 @@ Vivado 2024.2
   4. Implement the logic using Verilog.
   5. Verify direction output through simulation.
 
+## Verilog code  with Test bench(SIMULATION)
+```verilog
+module compassdecoder(
+    input signed [7:0] x,
+    input signed [7:0] y,
+    output reg [3:0] direction
+);
+    reg [7:0] heading;
+    always @(*) begin
+        if (x == 0 && y == 0)
+            heading = 0;
+        else if (x == 0)
+            heading = (y > 0) ? 90 : 270;
+        else begin
+            if (x > 0 && y >= 0)
+                heading = (y * 90) / x;
+            else if (x <= 0 && y > 0)
+                heading = 180 - ((y * 90) / (-x));
+            else if (x < 0 && y <= 0)
+                heading = 180 + (((-y) * 90) / (-x));
+            else if (x >= 0 && y < 0)
+                heading = 360 - (((-y) * 90) / x);
+            else
+                heading = 0;
+        end
+    end
+    always @(*) begin
+        if (heading < 45 || heading >= 315)
+            direction = 4'b1000;   // NORTH
+        else if (heading >= 45 && heading < 135)
+            direction = 4'b0100;   // EAST
+        else if (heading >= 135 && heading < 225)
+            direction = 4'b0010;   // SOUTH
+        else if (heading >= 225 && heading < 315)
+            direction = 4'b0001;   // WEST
+        else
+            direction = 4'b0000;
+    end
+endmodule
+
+module compassdecoder_tb;
+    reg signed [7:0] x_tb;
+    reg signed [7:0] y_tb;
+    wire [3:0] direction_led_tb;
+    compassdecoder uut (
+        .x(x_tb),
+        .y(y_tb),
+        .direction(direction_led_tb)
+    );
+    initial begin
+        $monitor("Time=%0t | x=%0d | y=%0d | direction_led=%b",
+                 $time, x_tb, y_tb, direction_led_tb);
+        x_tb = 0;    y_tb = 0;      #10;   // origin → NORTH
+        x_tb = 100;  y_tb = 0;      #10;   // EAST (0100)
+        x_tb = 0;    y_tb = 100;    #10;   // NORTH (1000)
+        x_tb = -100; y_tb = 0;      #10;   // WEST (0001)
+        x_tb = 0;    y_tb = -100;   #10;   // SOUTH (0010)
+        repeat (10) begin
+            x_tb = $random % 200 - 100;
+            y_tb = $random % 200 - 100;
+            #10;
+        end
+        $finish;
+    end
+endmodule
+```
+
+## Simulation output 
+
+![WhatsApp Image 2025-11-19 at 06 46 51_32eb2c0c](https://github.com/user-attachments/assets/02e9bdcf-f75e-4094-9a96-aa22f265d312)
+
+
 ## Verilog code 
 ```verilog
 module top(
